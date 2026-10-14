@@ -6,6 +6,13 @@ colors torte
 syn on
 set number
 set nobackup
+" swap 파일을 한 곳에 모아서 관리
+set directory=~/vimfiles//
+
+" backup, undo 파일도 함께 정리
+set backupdir=~/vimfiles//
+set undodir=~/vimfiles//
+
 set ic             " do incremental search
 set is
 set hls				" highlighted-search. Use nohls if don't want highlight
@@ -25,24 +32,15 @@ set expandtab
 set bs=2           " allow backspacing over everything in insert mode
 set nowrap
 set showmatch     " show matched brace
-set directory=.,$TMP,$TEMP      " set temp directory
+set directory=~/vimfiles//      " set temp directory
 
 filetype plugin indent on
 
 autocmd GUIENTER * simalt ~x
 autocmd VimResized * wincmd =
 
-" increase and decrease numeric
-noremap <F10> <C-A>
-noremap <F9> <C-X>
-
 " load default MS windows key-mapping
 source $VIMRUNTIME/mswin.vim
-
-" tab short-cuts
-map <C-Tab> :tabNext<CR>
-nmap <silent> <C-t> :tabnew<CR>
-imap <silent> <C-t> <esc><C-t>
 
 map <F4>  :set list!
 set listchars=tab:»\ ,eol:↲,trail:˘
