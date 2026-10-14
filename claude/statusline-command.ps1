@@ -61,22 +61,6 @@ if ($LASTEXITCODE -eq 0) {
     $currentBranch = (git branch --show-current 2>$null)
 }
 
-# 5-hour rate limit
-$fivePercent    = [int](Get-JsonValue $data "rate_limits.five_hour.used_percentage")
-$fiveResetStamp = [long](Get-JsonValue $data "rate_limits.five_hour.resets_at")
-$fiveResetTime = [System.DateTimeOffset]::FromUnixTimeSeconds($fiveResetStamp)
-$fiveRemaining = $fiveResetTime - [System.DateTimeOffset]::UtcNow
-$fiveRemainingString = (Format-RemainingTime $fiveRemaining)
-$fiveResets     = [System.DateTimeOffset]::FromUnixTimeSeconds($fiveResetStamp).ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss zzz")
-
-# Weekly rate limit
-$weekPercent    = [int](Get-JsonValue $data "rate_limits.seven_day.used_percentage")
-$weekResetStamp = [long](Get-JsonValue $data "rate_limits.seven_day.resets_at")
-$weekResetTime = [System.DateTimeOffset]::FromUnixTimeSeconds($weekResetStamp)
-$weekRemaining = $weekResetTime - [System.DateTimeOffset]::UtcNow
-$weekRemainingString = (Format-RemainingTime $weekRemaining)
-$weekResets     = [System.DateTimeOffset]::FromUnixTimeSeconds($weekResetStamp).ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss zzz")
-
 # Progress bar builder
 function New-Bar([int]$percent) {
     $filled = [Math]::Floor($percent / 10)
@@ -84,27 +68,39 @@ function New-Bar([int]$percent) {
     return ('#' * $filled) + ('-' * $empty)
 }
 
-$currentBar = New-Bar $fivePercent
-$weekBar    = New-Bar $weekPercent
+# Rate limit line (rate_limits may be missing before the first response or with API keys)
+function Format-LimitLine([string]$label, $limit) {
+    if ($null -eq $limit -or $null -eq $limit.used_percentage) {
+        return "- ${label}: $(New-Bar 0) n/a"
+    }
+
+    $percent = [int]$limit.used_percentage
+    $color = ""
+    if ($percent -ge 70) { $color = $YELLOW }
+    if ($percent -ge 90) { $color = $RED    }
+
+    $formatPercent = "{0,3}" -f $percent
+    $line = "-${color} ${label}: $(New-Bar $percent) ${formatPercent}%"
+
+    $stamp = [long]0
+    if ([long]::TryParse("$($limit.resets_at)", [ref]$stamp) -and $stamp -gt 0) {
+        $resetTime = [System.DateTimeOffset]::FromUnixTimeSeconds($stamp)
+        $remainingString = Format-RemainingTime ($resetTime - [System.DateTimeOffset]::UtcNow)
+        $resets = $resetTime.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss zzz")
+        $line += ", reset: ${resets} ${RESET} ${remainingString}"
+    }
+    else {
+        $line += " ${RESET}"
+    }
+    return $line
+}
 
 # Select colors
 $contextColor = ""
 if ($contextUsedPercent -ge 80) { $contextColor = $YELLOW }
 if ($contextUsedPercent -ge 90) { $contextColor = $RED    }
 
-$currentColor = ""
-if ($fivePercent -ge 70) { $currentColor = $YELLOW }
-if ($fivePercent -ge 90) { $currentColor = $RED    }
-
-$weekColor = ""
-if ($weekPercent -ge 70) { $weekColor = $YELLOW }
-if ($weekPercent -ge 90) { $weekColor = $RED    }
-
 # Output (matches bash version layout)
 Write-Output "- ${cwd} | branch: ${currentBranch} | model: ${currentModel} |${contextColor} context_window_used: ${contextUsedPercent}% ${RESET}"
-
-$formatPercent = "{0,3}" -f $fivePercent
-Write-Output "-${currentColor} current: ${currentBar} ${formatPercent}%, reset: ${fiveResets} ${RESET} ${fiveRemainingString}"
-
-$formatPercent = "{0,3}" -f $weekPercent
-Write-Output "-${weekColor}    week: ${weekBar} ${formatPercent}%, reset: ${weekResets} ${RESET} ${weekRemainingString}"
+Write-Output (Format-LimitLine "current" $data.rate_limits.five_hour)
+Write-Output (Format-LimitLine "   week" $data.rate_limits.seven_day)
