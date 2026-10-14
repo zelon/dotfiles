@@ -56,9 +56,9 @@ $contextRemainingPercent = [int](Get-JsonValue $data "context_window.remaining_p
 
 # Current git branch
 $currentBranch = "UNKNOWN"
-git rev-parse --git-dir 2>$null | Out-Null
+$branch = git -C "$cwd" branch --show-current 2>$null
 if ($LASTEXITCODE -eq 0) {
-    $currentBranch = (git branch --show-current 2>$null)
+    $currentBranch = if ($branch) { $branch } else { "(detached)" }
 }
 
 # Progress bar builder
