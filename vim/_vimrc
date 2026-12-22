@@ -6,7 +6,7 @@ colors torte
 syn on
 set number
 set nobackup
-" swap 파일을 한 곳에 모아서 관리
+" swap 파일을 편집 중인 파일과 같은 곳이 아닌 특정 한 디렉토리에 모아서 관리
 set directory=~/vimfiles//
 
 " backup, undo 파일도 함께 정리
@@ -32,7 +32,6 @@ set expandtab
 set bs=2           " allow backspacing over everything in insert mode
 set nowrap
 set showmatch     " show matched brace
-set directory=~/vimfiles//      " set temp directory
 
 filetype plugin indent on
 
