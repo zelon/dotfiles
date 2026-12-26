@@ -4,3 +4,6 @@ function ClaudeWithAllowingDangerouslySkipPermissions {
     claude --allow-dangerously-skip-permissions
 }
 Set-Alias -Name clauder -Value ClaudeWithAllowingDangerouslySkipPermissions
+
+# Ctrl+D 로 쉘 닫기
+Set-PSReadLineKeyHandler -Key Ctrl+d -Function DeleteCharOrExit
